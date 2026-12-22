@@ -11,3 +11,4 @@ from . import thermal_base
 from . import sensor_base
 from . import watchdog_base
 from . import bmc_base
+from . import cable_cartridge_base

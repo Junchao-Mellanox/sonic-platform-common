@@ -1102,6 +1102,35 @@ class StorageDeviceInfo:
         """Keyword-only, as every row is."""
 
 
+class CableCartridgeInfo:
+    """One passive rack cable cartridge attached to the chassis."""
+
+    name: Annotated[str, From("DeviceBase.get_name"),
+                    Unsupported(on="default", default="cartridge{i}")]
+    presence: Annotated[bool, From("DeviceBase.get_presence"),
+                        Unsupported(on="default", default=False)]
+    slot: Annotated[Optional[str], From("CableCartridgeBase.get_slot")]
+    tray: Annotated[Optional[str], From("CableCartridgeBase.get_tray")]
+    serial: Annotated[Optional[str], From("DeviceBase.get_serial")]
+    model: Annotated[Optional[str], From("DeviceBase.get_model")]
+    manufacture_date: Annotated[
+        Optional[str], From("CableCartridgeBase.get_manufacture_date")
+    ]
+
+    def __init__(self, **fields: object) -> None:
+        """Keyword-only, as every row is."""
+
+    ORDER: ClassVar[Flatten] = Flatten(
+        sources=(
+            FlattenSource(
+                "ChassisBase.get_all_cable_cartridges",
+                parent_default="chassis 1",
+                optional=True,
+            ),
+        )
+    )
+
+
 class EepromTlv:
     """One entry of a system EEPROM.
 
@@ -1499,6 +1528,10 @@ class PlatformApi:
     @platform_method(Snapshot())
     def get_eeprom(self) -> list[EepromTlv]:
         """Every system EEPROM entry the platform exposes, chassis and BMC."""
+
+    @platform_method(Snapshot(absorbs=True))
+    def get_cable_cartridges(self) -> list[CableCartridgeInfo]:
+        """Passive rack cable cartridges attached to the chassis."""
 
     @platform_method(Snapshot())
     def get_bmcs(self) -> list[BmcInfo]:

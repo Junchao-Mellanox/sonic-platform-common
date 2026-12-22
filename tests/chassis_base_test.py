@@ -393,3 +393,21 @@ class TestChassisBase:
 
         assert chassis.get_cpo(-3) is None
         assert "CPO index -3 out of range (0-1)" in capsys.readouterr().err
+
+    def test_cable_cartridge_methods(self, capsys):
+        chassis = ChassisBase()
+        assert chassis.get_num_cable_cartridges() == 0
+        assert chassis.get_all_cable_cartridges() == []
+        assert chassis.get_cable_cartridge(0) is None
+        assert "Cable cartridge index 0 out of range (0--1)" in capsys.readouterr().err
+
+        c0, c1 = mock.MagicMock(), mock.MagicMock()
+        chassis._cable_cartridge_list = [c0, c1]
+        assert chassis.get_num_cable_cartridges() == 2
+        assert chassis.get_all_cable_cartridges() == [c0, c1]
+        assert chassis.get_cable_cartridge(0) is c0
+        assert chassis.get_cable_cartridge(1) is c1
+        assert capsys.readouterr().err == ""
+
+        assert chassis.get_cable_cartridge(2) is None
+        assert "Cable cartridge index 2 out of range (0-1)" in capsys.readouterr().err

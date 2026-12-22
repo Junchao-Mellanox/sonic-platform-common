@@ -4549,3 +4549,41 @@ def test_watchdog_and_sed_mgmt_return_none_when_subdevice_absent():
     assert api.change_sed_password('pw') is None
     assert api.reset_sed_password() is None
 
+
+def test_get_cable_cartridges_snapshot_and_optional_source():
+    present = mock.Mock()
+    present.get_name.return_value = 'cartridge1'
+    present.get_presence.return_value = True
+    present.get_slot.return_value = '0'
+    present.get_tray.return_value = '1'
+    present.get_serial.return_value = '1783224040338'
+    present.get_model.return_value = '755-24972-0003-000'
+    present.get_manufacture_date.return_value = '08/09/24 - 07:06:00'
+
+    absent = mock.Mock()
+    absent.get_name.return_value = 'cartridge2'
+    absent.get_presence.return_value = False
+    absent.get_slot.return_value = 'N/A'
+    absent.get_tray.return_value = 'N/A'
+    absent.get_serial.return_value = 'N/A'
+    absent.get_model.return_value = 'N/A'
+    absent.get_manufacture_date.return_value = 'N/A'
+
+    chassis = mock.Mock(spec=['get_all_cable_cartridges'])
+    chassis.get_all_cable_cartridges.return_value = [present, absent]
+    rows = PlatformApi(chassis).get_cable_cartridges()
+    assert len(rows) == 2
+    assert rows[0].name == 'cartridge1'
+    assert rows[0].presence is True
+    assert rows[0].slot == '0'
+    assert rows[0].tray == '1'
+    assert rows[0].serial == '1783224040338'
+    assert rows[0].model == '755-24972-0003-000'
+    assert rows[0].manufacture_date == '08/09/24 - 07:06:00'
+    assert rows[1].name == 'cartridge2'
+    assert rows[1].presence is False
+    assert rows[1].slot == 'N/A'
+
+    legacy_chassis = mock.Mock(spec=[])
+    assert PlatformApi(legacy_chassis).get_cable_cartridges() == []
+

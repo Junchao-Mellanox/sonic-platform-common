@@ -64,6 +64,10 @@ class ChassisBase(device_base.DeviceBase):
         # available on the chassis
         self._pdb_list = []
 
+        # List of CableCartridgeBase-derived objects representing all cable
+        # cartridges available on the chassis
+        self._cable_cartridge_list = []
+
         # List of ThermalBase-derived objects representing all thermals
         # available on the chassis
         self._thermal_list = []
@@ -1109,3 +1113,48 @@ class ChassisBase(device_base.DeviceBase):
             An object derived from SedMgmtBase, or None if SED management is not supported.
         """
         return self._sed_mgmt
+
+    ##############################################
+    # Cable cartridge methods
+    ##############################################
+
+    def get_num_cable_cartridges(self):
+        """
+        Retrieves the number of cable cartridges available on this chassis
+
+        Returns:
+            An integer, the number of cable cartridges available on this chassis
+        """
+        return len(self._cable_cartridge_list)
+
+    def get_all_cable_cartridges(self):
+        """
+        Retrieves all cable cartridges available on this chassis
+
+        Returns:
+            A list of objects derived from CableCartridgeBase representing all
+            cable cartridges available on this chassis
+        """
+        return self._cable_cartridge_list
+
+    def get_cable_cartridge(self, index):
+        """
+        Retrieves cable cartridge represented by (0-based) index <index>
+
+        Args:
+            index: An integer, the index (0-based) of the cable cartridge to
+            retrieve
+
+        Returns:
+            An object derived from CableCartridgeBase representing the
+            specified cable cartridge, or None if index is out of range
+        """
+        cartridge = None
+
+        try:
+            cartridge = self._cable_cartridge_list[index]
+        except IndexError:
+            sys.stderr.write("Cable cartridge index {} out of range (0-{})\n".format(
+                             index, len(self._cable_cartridge_list)-1))
+
+        return cartridge

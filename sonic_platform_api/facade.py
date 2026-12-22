@@ -1023,6 +1023,34 @@ class StorageDeviceInfo(object):
         return all(getattr(self, k) == getattr(other, k) for k in self.__slots__)
 
 
+class CableCartridgeInfo(object):
+    """One passive rack cable cartridge attached to the chassis."""
+
+    __slots__ = ('name', 'presence', 'slot', 'tray', 'serial', 'model', 'manufacture_date', )
+
+    def __init__(self, **fields):
+        """Keyword-only, and uniform across every row.
+
+        Spelling the columns out again here would duplicate `__slots__`, which
+        is the list the stub already carries -- and a constructor that drifts
+        from it is exactly what the generator exists to prevent.
+        """
+        for key in self.__slots__:
+            setattr(self, key, fields.pop(key, None))
+        if fields:
+            raise TypeError('CableCartridgeInfo got unexpected field(s): %s'
+                            % ', '.join(sorted(fields)))
+
+    def __repr__(self):
+        return 'CableCartridgeInfo(%s)' % ', '.join(
+            '%s=%r' % (k, getattr(self, k)) for k in self.__slots__)
+
+    def __eq__(self, other):
+        if not isinstance(other, CableCartridgeInfo):
+            return NotImplemented
+        return all(getattr(self, k) == getattr(other, k) for k in self.__slots__)
+
+
 class EepromTlv(object):
     """One entry of a system EEPROM.
 
@@ -2296,6 +2324,62 @@ class PlatformApi(object):
 
 
 
+    def _row_cable_cartridge_info(self, dev, parent, i, fixed):
+        row = CableCartridgeInfo(
+            name=_fmt(None, 'cartridge{i}', parent, i),
+            presence=False,
+            slot=None,
+            tray=None,
+            serial=None,
+            model=None,
+            manufacture_date=None,
+        )
+        try:
+            row.name = _fmt(_text(_call(_get(dev, 'get_name'))), 'cartridge{i}', parent, i)
+        except Exception:
+            row.name = _fmt(None, 'cartridge{i}', parent, i)
+        try:
+            row.presence = _default(_call(_get(dev, 'get_presence')), False)
+        except Exception:
+            row.presence = False
+        try:
+            row.slot = _text(_call(_get(dev, 'get_slot')))
+        except Exception:
+            row.slot = None
+        try:
+            row.tray = _text(_call(_get(dev, 'get_tray')))
+        except Exception:
+            row.tray = None
+        try:
+            row.serial = _text(_call(_get(dev, 'get_serial')))
+        except Exception:
+            row.serial = None
+        try:
+            row.model = _text(_call(_get(dev, 'get_model')))
+        except Exception:
+            row.model = None
+        try:
+            row.manufacture_date = _text(_call(_get(dev, 'get_manufacture_date')))
+        except Exception:
+            row.manufacture_date = None
+        return row
+
+    def _walk_cable_cartridge_info(self):
+        """Every CableCartridgeInfo, in declared order.
+
+        Each row carries its key, the path this walk took to the device; an
+        action follows that path back with `_find_cable_cartridge_info()`.
+        """
+        out = []
+        # ChassisBase.get_all_cable_cartridges
+        try:
+            for i, dev in enumerate(_iter(_call(_get(self._chassis, 'get_all_cable_cartridges')))):
+                out.append(self._row_cable_cartridge_info(dev, 'chassis 1', i, {}))
+        except NotImplementedError:
+            pass
+        return out
+
+
     def _row_eeprom_tlv(self, dev, parent, i, fixed):
         return EepromTlv(
             source=fixed['source'],
@@ -2495,6 +2579,14 @@ class PlatformApi(object):
         """Every system EEPROM entry the platform exposes, chassis and BMC.
         """
         return self._walk_eeprom_tlv()
+
+    def get_cable_cartridges(self):
+        """Passive rack cable cartridges attached to the chassis.
+
+        Each column is read on its own: a getter that raises leaves that one
+        absent, and the rest of the row is read (`Snapshot(absorbs=True)`).
+        """
+        return self._walk_cable_cartridge_info()
 
     def get_bmcs(self):
         """A list of at most one, for the same reason as `get_watchdogs`.
